@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fit im Waidwerk – interaktiv</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>🦌 Fit im Waidwerk</h1>
+  <p>Interaktive Übungen zum Lehrgang – Vorbereitung auf die Jägerprüfung in Baden-Württemberg</p>
+</header>
+<main>
+  <div class="karte">
+    <p><b>So arbeitest du:</b> Wähle eine Lektion (oder scanne den QR-Code im Handbuch). Dort findest du Lernkarten, eine Zuordnungsübung und Prüfungsfragen im Format der schriftlichen Jägerprüfung – <i>eine oder mehrere</i> Antworten können richtig sein.</p>
+    <a class="btn ocker" href="pruefung.html">Prüfungssimulation starten</a>
+    <a class="btn sek" href="pruefung.html?modus=fach">Training nach Fach</a>
+  </div>
+  <div id="liste"></div>
+  <p class="hinweis">Rechtsstand: Dezember 2026 (JWMG, DVO JWMG i. d. F. vom 13.01.2026, JPrO 2018, WaffG, BJagdG). Maßgeblich für die Prüfung ist der aktuelle Fragenkatalog der Prüfungsstelle beim Landesjagdverband Baden-Württemberg.</p>
+</main>
+<footer>Fit im Waidwerk · Lehrgang der „Fit in…“-Reihe · Ulrich Schmalz, StD</footer>
+<script src="daten.js"></script>
+<script>
+let erledigt=[];try{erledigt=JSON.parse(localStorage.getItem("waidwerk-done")||"[]")}catch(e){}
+const D=window.WAIDWERK, el=document.getElementById("liste");
+const reihenfolge=[0,1,2,3,4,5];
+reihenfolge.forEach(f=>{
+  const ls=D.lessons.filter(l=>l.fach===f); if(!ls.length) return;
+  const box=document.createElement("section"); box.className="fach"; box.style.setProperty("--fc",D.farben[f]);
+  box.innerHTML=`<h3>${D.fkurz[f]} – ${D.faecher[f]}</h3><div class="lektionen"></div>`;
+  const g=box.querySelector(".lektionen");
+  ls.forEach(l=>{const a=document.createElement("a");a.href="lektion.html?nr="+l.nr;
+    if(erledigt.includes(l.nr))a.className="done";
+    a.innerHTML=`<span class="nr">${l.nr}</span><span>${l.titel}</span>`;g.appendChild(a)});
+  el.appendChild(box);
+});
+</script>
+</body>
+</html>

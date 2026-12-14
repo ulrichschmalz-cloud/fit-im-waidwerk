@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fit im Waidwerk – Lektion</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a href="index.html"><h1>🦌 Fit im Waidwerk</h1></a>
+  <p id="kopf"></p>
+</header>
+<main>
+  <h2 id="titel"></h2>
+  <section>
+    <h2>1 · Lernkarten</h2>
+    <p class="hinweis">Tippe auf eine Karte, um sie umzudrehen.</p>
+    <div class="flipwrap" id="karten"></div>
+  </section>
+  <section>
+    <h2>2 · Zuordnen</h2>
+    <div class="karte zuord" id="zuord"></div>
+    <button class="btn" id="zuordPruefen">Zuordnung prüfen</button> <span id="zuordErg" class="ergebnis"></span>
+  </section>
+  <section>
+    <h2>3 · Prüfungsfragen</h2>
+    <p class="hinweis">Format wie in der schriftlichen Jägerprüfung: Eine oder mehrere Antworten sind richtig. Eine Frage zählt nur, wenn genau die richtigen angekreuzt sind.</p>
+    <div id="quiz"></div>
+    <button class="btn" id="quizPruefen">Auswerten</button>
+    <button class="btn sek" id="quizNeu">Neu mischen</button>
+    <div id="quizErg" class="ergebnis"></div>
+  </section>
+  <section>
+    <h2>4 · Praxis im Revier</h2>
+    <div class="revier" id="revier"></div>
+    <p class="hinweis">Revieraufgaben nur mit Erlaubnis und in Begleitung des Jagdausübungsberechtigten bzw. Lehrprinzen. Rücksicht auf Wild, Grundeigentümer und Erholungssuchende; Schutzgebietsregeln beachten.</p>
+  </section>
+  <section>
+    <h2>5 · Vertiefung</h2>
+    <a class="btn ocker" id="video" target="_blank" rel="noopener">Lehrvideos zum Thema (YouTube)</a>
+  </section>
+  <div class="navbar">
+    <a class="btn sek" id="zurueck">← vorherige</a>
+    <a class="btn" href="index.html">Übersicht</a>
+    <a class="btn sek" id="weiter">nächste →</a>
+  </div>
+</main>
+<footer>Fit im Waidwerk · Ulrich Schmalz, StD</footer>
+<script src="daten.js"></script>
+<script>
+const D=window.WAIDWERK;
+const nr=parseInt(new URLSearchParams(location.search).get("nr")||"1",10);
+const L=D.lessons.find(x=>x.nr===nr)||D.lessons[0];
+document.documentElement.style.setProperty("--gruen",D.farben[L.fach]);
+document.title="Lektion "+L.nr+" – Fit im Waidwerk";
+document.getElementById("kopf").textContent="Lektion "+L.nr+" · "+D.fkurz[L.fach]+" – "+D.faecher[L.fach];
+document.getElementById("titel").textContent=L.titel;
+const mischen=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+// Karten
+const K=document.getElementById("karten");
+L.merke.forEach(([v,r])=>{const d=document.createElement("div");d.className="flip";
+ d.innerHTML=`<div class="in"><div class="v">${esc(v)}</div><div class="r">${esc(r)}</div></div>`;
+ d.onclick=()=>d.classList.toggle("um");K.appendChild(d)});
+// Zuordnen
+const Z=document.getElementById("zuord"), rueck=mischen(L.merke.map(m=>m[1]));
+L.merke.forEach(([v],i)=>{const p=document.createElement("div");p.style.margin="10px 0";
+ p.innerHTML=`<b>${esc(v)}</b><select data-i="${i}"><option value="">– bitte wählen –</option>${rueck.map(r=>`<option>${esc(r)}</option>`).join("")}</select>`;Z.appendChild(p)});
+document.getElementById("zuordPruefen").onclick=()=>{let ok=0;
+ Z.querySelectorAll("select").forEach(s=>{const rich=L.merke[s.dataset.i][1]===s.value;ok+=rich;
+  s.style.background=rich?"#E5F2E3":"#F8E3E0"});
+ document.getElementById("zuordErg").textContent=ok+" von "+L.merke.length+" richtig"+(ok===L.merke.length?" – Waidmannsheil!":"")};
+// Quiz
+const Q=document.getElementById("quiz"); let fragen=[];
+function bauen(){Q.innerHTML="";document.getElementById("quizErg").textContent="";
+ fragen=mischen(L.mc);
+ fragen.forEach((f,k)=>{const c=document.createElement("div");c.className="karte";
+  const opts=mischen(f[1].map((t,i)=>({t,b:"abcde"[i]})));
+  c.innerHTML=`<div class="frage">${k+1}. ${esc(f[0])}</div>`+opts.map((o,j)=>`<label class="opt" data-b="${o.b}"><input type="checkbox" value="${o.b}"> <span>${"abcde"[j]}) ${esc(o.t)}</span></label>`).join("")+`<div class="erkl">${esc(f[3]||"")}</div>`;
+  Q.appendChild(c)})}
+bauen();
+document.getElementById("quizNeu").onclick=bauen;
+document.getElementById("quizPruefen").onclick=()=>{let punkte=0;
+ [...Q.children].forEach((c,k)=>{const f=fragen[k],richtig=f[2];let alle=true;
+  c.querySelectorAll(".opt").forEach(o=>{const b=o.dataset.b,an=o.querySelector("input").checked,soll=richtig.includes(b);
+   o.classList.remove("richtig","falsch","fehlt");
+   if(an&&soll)o.classList.add("richtig");else if(an&&!soll){o.classList.add("falsch");alle=false}else if(!an&&soll){o.classList.add("fehlt");alle=false}});
+  if(alle)punkte++; c.querySelector(".erkl").classList.add("zeigen");
+  c.querySelector(".erkl").innerHTML=(alle?"✅ Richtig. ":"❌ Die grün gestrichelt markierten Antworten fehlen bzw. rot markierte sind falsch. ")+esc(f[3]||"")});
+ document.getElementById("quizErg").textContent=punkte+" von "+fragen.length+" Fragen vollständig richtig.";
+ if(punkte>=5){try{let e=JSON.parse(localStorage.getItem("waidwerk-done")||"[]");if(!e.includes(L.nr))e.push(L.nr);localStorage.setItem("waidwerk-done",JSON.stringify(e))}catch(x){}}};
+document.getElementById("revier").textContent=L.revier;
+document.getElementById("video").href="https://www.youtube.com/results?search_query="+encodeURIComponent(L.video);
+const z=document.getElementById("zurueck"),w=document.getElementById("weiter");
+if(L.nr>1)z.href="lektion.html?nr="+(L.nr-1);else z.style.visibility="hidden";
+if(L.nr<40)w.href="lektion.html?nr="+(L.nr+1);else w.style.visibility="hidden";
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fit im Waidwerk – Prüfungssimulation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a href="index.html"><h1>🦌 Fit im Waidwerk</h1></a>
+  <p>Prüfungssimulation – schriftlicher Teil der Jägerprüfung BW</p>
+</header>
+<div class="timer" id="timer" style="display:none"></div>
+<main>
+  <div class="karte" id="start">
+    <p><b>Vollsimulation:</b> 5 Fächer × 25 Fragen, 150 Minuten, zufällig aus dem Fragenpool des Lehrgangs. Bestanden ist, wer in <b>jedem</b> Fach mindestens 13 Fragen vollständig richtig beantwortet.</p>
+    <button class="btn ocker" id="voll">Vollsimulation starten (150 Min.)</button>
+    <p style="margin-top:14px"><b>Training nach Fach</b> (25 Fragen, ohne Zeitlimit):</p>
+    <div id="fachknoepfe"></div>
+    <p class="hinweis">Hinweis: Die Simulation nutzt die Übungsfragen dieses Lehrgangs. Prüfungsgrundlage ist der offizielle Fragenkatalog der Prüfungsstelle (Landesjagdverband Baden-Württemberg) – arbeite ihn zusätzlich vollständig durch.</p>
+  </div>
+  <div id="fragen"></div>
+  <button class="btn" id="abgabe" style="display:none">Abgeben und auswerten</button>
+  <div id="auswertung"></div>
+</main>
+<footer>Fit im Waidwerk · Ulrich Schmalz, StD</footer>
+<script src="daten.js"></script>
+<script>
+const D=window.WAIDWERK; const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const mischen=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let satz=[],uhr=null;
+const FB=document.getElementById("fachknoepfe");
+[1,2,3,4,5].forEach(f=>{const b=document.createElement("button");b.className="btn sek";b.style.background=D.farben[f];
+ b.textContent=D.fkurz[f]+": "+D.faecher[f];b.onclick=()=>start([f],false);FB.appendChild(b)});
+document.getElementById("voll").onclick=()=>start([1,2,3,4,5],true);
+function start(faecher,mitZeit){
+ document.getElementById("start").style.display="none";
+ satz=[];faecher.forEach(f=>mischen(D.pool[f]).slice(0,25).forEach(q=>satz.push({f,q})));
+ const F=document.getElementById("fragen");F.innerHTML="";let aktF=-1;
+ satz.forEach((s,k)=>{if(s.f!==aktF){aktF=s.f;const h=document.createElement("h2");h.style.color=D.farben[s.f];h.textContent=D.fkurz[s.f]+" – "+D.faecher[s.f];F.appendChild(h)}
+  const c=document.createElement("div");c.className="karte";
+  c.innerHTML=`<div class="frage">${k+1}. ${esc(s.q[0])}</div>`+mischen(s.q[1].map((t,i)=>({t,b:"abcde"[i]}))).map((o,j)=>`<label class="opt" data-b="${o.b}"><input type="checkbox"> <span>${"abcde"[j]}) ${esc(o.t)}</span></label>`).join("")+`<div class="erkl"></div>`;
+  F.appendChild(c)});
+ document.getElementById("abgabe").style.display="inline-block";
+ if(mitZeit){let rest=150*60;const T=document.getElementById("timer");T.style.display="block";
+  const tick=()=>{T.textContent="Restzeit "+Math.floor(rest/60)+":"+String(rest%60).padStart(2,"0");if(rest--<=0){clearInterval(uhr);auswerten()}};tick();uhr=setInterval(tick,1000)}
+ window.scrollTo(0,0)}
+document.getElementById("abgabe").onclick=auswerten;
+function auswerten(){if(uhr)clearInterval(uhr);
+ const F=document.getElementById("fragen"),karten=F.querySelectorAll(".karte"),erg={};
+ satz.forEach((s,k)=>{const c=karten[k],r=s.q[2];let ok=true;
+  c.querySelectorAll(".opt").forEach(o=>{const b=o.dataset.b,an=o.querySelector("input").checked,soll=r.includes(b);
+   if(an&&soll)o.classList.add("richtig");else if(an&&!soll){o.classList.add("falsch");ok=false}else if(!an&&soll){o.classList.add("fehlt");ok=false}
+   o.querySelector("input").disabled=true});
+  const e=c.querySelector(".erkl");e.classList.add("zeigen");e.innerHTML=(ok?"✅ ":"❌ Siehe Markierung (grün gestrichelt = fehlte, rot = falsch). ")+esc(s.q[3]||"");
+  erg[s.f]=erg[s.f]||{r:0,n:0};erg[s.f].n++;if(ok)erg[s.f].r++});
+ let alle=true,html='<h2>Auswertung</h2><table class="erg"><tr><th>Fach</th><th>richtig</th><th>Ergebnis</th></tr>';
+ Object.keys(erg).forEach(f=>{const x=erg[f],b=x.r>=13;alle=alle&&b;
+  html+=`<tr><td>${D.fkurz[f]} – ${D.faecher[f]}</td><td>${x.r} / ${x.n}</td><td>${b?"✅ bestanden":"❌ nicht bestanden"}</td></tr>`});
+ html+="</table><p class='ergebnis'>"+(alle?"Schriftlicher Teil bestanden – Waidmannsheil!":"Noch nicht bestanden – wiederhole die Lektionen der markierten Fächer.")+"</p><a class='btn' href='pruefung.html'>Neue Runde</a>";
+ document.getElementById("auswertung").innerHTML=html;document.getElementById("abgabe").style.display="none";
+ document.getElementById("auswertung").scrollIntoView()}
+if(new URLSearchParams(location.search).get("modus")==="fach")document.getElementById("fachknoepfe").scrollIntoView();
+</script>
+</body>
+</html>
